@@ -4,6 +4,7 @@ import {useAutoComplete, useLocation, useWeather} from "./hooks";
 
 function App() {
     const [searchTerm, setSearchTerm] = useState("");
+    const [openDay, setOpenDay] = useState<string | null>(null);
 const [selectedCity, setSelectedCity] = useState<string>("");
 const suggestions = useAutoComplete(searchTerm);
 const coords = useLocation(selectedCity);
@@ -20,13 +21,20 @@ const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
 const handleSelectSuggestion = (name: string) => {
     setSelectedCity(name);
     setSearchTerm(name);
+    setOpenDay(null);
 }
-
+const times: string[] = weather?.hourly?.time || [];
+const byDay: Record<string, number[]> = {};
+times.forEach((t, i) => {
+    const dayKey = t.slice(0, 10);
+    (byDay[dayKey] ??= []).push(i);
+});
+const dayKeys = Object.keys(byDay).sort();
 
     return (
         <div className="App">
 
-<h1>City Search</h1>
+            <h1>Weather App</h1>
             <form onSubmit={handleSubmit} className="search-form">
                 <div className="group">
                     <svg viewBox="0 0 24 24" aria-hidden="true" className="search-icon">
@@ -47,15 +55,8 @@ const handleSelectSuggestion = (name: string) => {
                         onChange={handleChange}
                     />
                 </div>
-                <button className="button">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
-                         stroke="currentColor" className="w-6 h-6">
-                        <path stroke-linecap="round" stroke-linejoin="round"
-                              d="M4.5 12h15m0 0l-6.75-6.75M19.5 12l-6.75 6.75"></path>
-                    </svg>
-                    <div className="text">
-                        .
-                    </div>
+                <button className="btn">
+                    Search
                 </button>
             </form>
             {searchTerm.length >= 2 && suggestions.length > 0 && (
@@ -78,34 +79,61 @@ const handleSelectSuggestion = (name: string) => {
                         <div>
 
                             <p>Max Temperature Today: {weather.daily?.temperature_2m_max?.[0]}°</p>
-                            <div className="hourly">
-                                {weather.hourly.time.map((t: string, i: number) => (
-                                        <div key={t} className="hourlyCard">
-                                            <h3>{new Date(t).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"})}</h3>
-                                            <p>Date and Time: {t}</p>
-                                            <p>Temperature: {weather.hourly.temperature_2m?.[i]}°</p>
-                                            <p>Feels Like: {weather.hourly.apparent_temperature?.[i]}°</p>
-                                            <p>Humidity: {weather.hourly.relative_humidity_2m?.[i]}%</p>
-                                            <p>Wind Speed: {weather.hourly.wind_speed_10m?.[i]} mph</p>
-                                            <p>Wind Direction: {weather.hourly.wind_direction_10m?.[i]}°</p>
-                                            <p>Precipitation: {weather.hourly.precipitation?.[i]}%</p>
-                                            <p>Day: {weather.daily.time[i]}</p>
-                                        </div>
-                                    )
-                                )}
+                            <div className="daily">
+                                {dayKeys.map((dayKey: string) => (
+                                    <div
+                                        key={dayKey}
+                                        className="dailyCard"
+                                        onClick={() => setOpenDay(openDay === dayKey ? null : dayKey)}
+                                    >
+                                        <h3>
+                                            {new Date(dayKey).toLocaleDateString([], {
+                                                weekday: "short",
+                                                month: "short",
+                                                day: "numeric"
+                                            })}
+                                        </h3>
 
-
+                                        <p>Max
+                                            Temperature: {weather.daily?.temperature_2m_max?.[weather.daily?.time?.indexOf(dayKey) ?? -1]}°</p>
+                                        <p>Precipitation: {weather.daily?.precipitation_sum?.[weather.daily?.time?.indexOf(dayKey) ?? -1]} in</p>
+                                        {openDay === dayKey && (
+                                            <div className="dayHours">
+                                                {byDay[dayKey].map((hourIndex: number) => {
+                                                    const t = weather.hourly.time[hourIndex];
+                                                    return (
+                                                        <div key={t} className="hourRow">
+                                                            <h4>{new Date(t).toLocaleTimeString([], {
+                                                                hour: "numeric",
+                                                                minute: "2-digit"
+                                                            })}</h4>
+                                                            <p>Temperature: {weather.hourly.temperature_2m?.[hourIndex]}°</p>
+                                                            <p>Feels
+                                                                Like: {weather.hourly.apparent_temperature?.[hourIndex]}°</p>
+                                                            <p>Humidity: {weather.hourly.relative_humidity_2m?.[hourIndex]}%</p>
+                                                            <p>Wind
+                                                                Speed: {weather.hourly.wind_speed_10m?.[hourIndex]} mph</p>
+                                                            <p>Wind
+                                                                Direction: {weather.hourly.wind_direction_10m?.[hourIndex]}°</p>
+                                                            <p>Precipitation:
+                                                                Probibility: {weather.hourly.precipitation_probability?.[hourIndex]}%</p>
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
+                                        )}
+                                    </div>
+                                ))}
                             </div>
+
+
 
 
                         </div>
                     )}
-
                 </div>
             )}
         </div>
-
-    )
+    );
 }
-
-export default App
+export default App;

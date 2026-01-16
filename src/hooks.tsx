@@ -43,7 +43,7 @@ export function useWeather(lat?: number, lon?: number){
 
     useEffect(() => {
         if (!lat || !lon) return;
-        fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` + `&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m,precipitation` + `&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m,precipitation` + `&daily=temperature_2m_max,precipitation_sum` + `&forecast_days=7&timezone=auto` + '&temperature_unit=fahrenheit' + '&windspeed_unit=mph' + '&precipitation_unit=inch')
+        fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` + `&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m,precipitation` + `&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m,precipitation_probability` + `&daily=temperature_2m_max,precipitation_sum` + `&forecast_days=7&timezone=auto` + '&temperature_unit=fahrenheit' + '&windspeed_unit=mph' + '&precipitation_unit=inch')
             .then(res => res.json())
             .then(data => setWeather(data));
     }, [lat, lon]);
